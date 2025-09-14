@@ -1,63 +1,6 @@
--- return {
---   "williamboman/mason.nvim",
---   dependencies = {
---     "williamboman/mason-lspconfig.nvim",
---     "WhoIsSethDaniel/mason-tool-installer.nvim",
---     "neovim/nvim-lspconfig.nvim",
---   },
---   config = function()
---     -- import mason
---     local mason = require("mason")
---
---     -- import mason-lspconfig
---     local mason_lspconfig = require("mason-lspconfig")
---
---     local mason_tool_installer = require("mason-tool-installer")
---
---     -- enable mason and configure icons
---     mason.setup({
---       ui = {
---         icons = {
---           package_installed = "✓",
---           package_pending = "➜",
---           package_uninstalled = "✗",
---         },
---       },
---     })
---
---     mason_lspconfig.setup({
---       -- list of servers for mason to install
---       ensure_installed = {
---         "tsserver",
---         "html",
---         "cssls",
---         "tailwindcss",
---         "svelte",
---         "lua_ls",
---         "graphql",
---         "emmet_ls",
---         "prismals",
---         "pyright",
---       },
---     })
---
---     mason_tool_installer.setup({
---       ensure_installed = {
---         "prettier", -- prettier formatter
---         "prettierd", -- prettier formatter
---         "stylua", -- lua formatter
---         "isort", -- python formatter
---         "black", -- python formatter
---         "pylint",
---         "eslint_d",
---       },
---     })
---   end,
--- }
 return {
   "williamboman/mason.nvim",
   dependencies = {
-    "neovim/nvim-lspconfig",
     "williamboman/mason-lspconfig.nvim",
     "WhoIsSethDaniel/mason-tool-installer.nvim",
   },
@@ -73,26 +16,26 @@ return {
       },
     })
 
-    -- Make sure lspconfig is loaded before mason-lspconfig
-    require("lspconfig")
-
-    -- Now it's safe to set up mason-lspconfig
+    -- Set up mason-lspconfig with CORRECT server names
     require("mason-lspconfig").setup({
       ensure_installed = {
-        "ts_ls",
-        "html",
-        "cssls",
-        "tailwindcss",
-        "svelte",
-        "lua_ls",
-        "graphql",
-        "emmet_ls",
-        "prismals",
-        "pyright",
+        "ts_ls", -- TypeScript/JavaScript (correct name)
+        "html", -- HTML
+        "cssls", -- CSS
+        "tailwindcss", -- Tailwind CSS
+        "svelte", -- Svelte
+        "lua_ls", -- Lua
+        "graphql", -- GraphQL
+        "emmet_ls", -- Emmet
+        "prismals", -- Prisma
+        "pyright", -- Python
+        "rust_analyzer", -- Rust (add this since it's in your lspconfig)
       },
+      -- Automatically install servers that are configured in lspconfig
+      automatic_installation = true,
     })
 
-    -- Optional: tool installer
+    -- Set up mason-tool-installer for formatters, linters, etc.
     require("mason-tool-installer").setup({
       ensure_installed = {
         "prettier",
@@ -104,6 +47,8 @@ return {
         "pylint",
         "eslint_d",
       },
+      auto_update = false,
+      run_on_start = true,
     })
   end,
 }

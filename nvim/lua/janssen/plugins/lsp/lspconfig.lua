@@ -5,6 +5,8 @@ return {
     "hrsh7th/cmp-nvim-lsp",
     { "antosha417/nvim-lsp-file-operations", config = true },
     { "folke/neodev.nvim", opts = {} },
+    "williamboman/mason.nvim", -- Add this dependency
+    "williamboman/mason-lspconfig.nvim", -- Add this dependency
   },
   config = function()
     -- import lspconfig plugin
@@ -21,6 +23,29 @@ return {
     vim.api.nvim_create_autocmd("LspAttach", {
       group = vim.api.nvim_create_augroup("UserLspConfig", {}),
       callback = function(ev)
+        local client = vim.lsp.get_client_by_id(ev.data.client_id)
+
+        -- Attach navic if available, with server preferences
+        if client.server_capabilities.documentSymbolProvider then
+          local navic_ok, navic = pcall(require, "nvim-navic")
+          if navic_ok then
+            -- Only attach navic to preferred servers for conflicting filetypes
+            local filetype = vim.bo[ev.buf].filetype
+            local preferred_servers = {
+              typescript = "ts_ls",
+              javascript = "ts_ls",
+              typescriptreact = "ts_ls",
+              javascriptreact = "ts_ls",
+              graphql = "graphql",
+              gql = "graphql",
+            }
+
+            if not preferred_servers[filetype] or preferred_servers[filetype] == client.name then
+              navic.attach(client, ev.buf)
+            end
+          end
+        end
+
         -- Buffer local mappings.
         -- See `:help vim.lsp.*` for documentation on any of the below functions
         local opts = { buffer = ev.buf, silent = true }
@@ -70,46 +95,92 @@ return {
     -- used to enable autocompletion (assign to every lsp server config)
     local capabilities = cmp_nvim_lsp.default_capabilities()
 
-    -- Change the Diagnostic symbols in the sign column (gutter)
-    -- (not in youtube nvim video)
-    local signs = { Error = " ", Warn = " ", Hint = "󰠠 ", Info = " " }
-    for type, icon in pairs(signs) do
-      local hl = "DiagnosticSign" .. type
-      vim.fn.sign_define(hl, { text = icon, texthl = hl, numhl = "" })
-    end
+    -- Change the Diagnostic symbols in the sign column (gutter) - Updated for Neovim 0.12+
+    vim.diagnostic.config({
+      signs = {
+        text = {
+          [vim.diagnostic.severity.ERROR] = " ",
+          [vim.diagnostic.severity.WARN] = " ",
+          [vim.diagnostic.severity.HINT] = "󰠠 ",
+          [vim.diagnostic.severity.INFO] = " ",
+        },
+      },
+      virtual_text = {
+        prefix = "●", -- Could be '■', '▎', 'x', '●', etc.
+      },
+      float = {
+        border = "rounded",
+        source = "always",
+      },
+      severity_sort = true,
+    })
 
+    -- Configure servers installed by mason-lspconfig
     mason_lspconfig.setup({
-      ensure_installed = { "lua_ls", "rust_analyzer", "tsserver" },
+      -- Servers will be automatically installed based on mason.lua config
+      automatic_installation = true,
 
+      -- Set up handlers for each server
       handlers = {
+        -- Default handler for all servers
         function(server_name)
           lspconfig[server_name].setup({
             capabilities = capabilities,
           })
         end,
 
-        ["tsserver"] = function()
-          lspconfig.tsserver.setup({
+        -- Custom handlers for specific servers
+        ["ts_ls"] = function()
+          lspconfig.ts_ls.setup({
             capabilities = capabilities,
             filetypes = { "typescript", "javascript", "typescriptreact", "javascriptreact" },
-            cmd = { "typescript-language-server", "--stdio" },
+            root_dir = lspconfig.util.root_pattern("package.json", "tsconfig.json", "jsconfig.json", ".git"),
           })
         end,
 
         ["svelte"] = function()
-          -- (keep your existing svelte setup)
+          lspconfig.svelte.setup({
+            capabilities = capabilities,
+            on_attach = function(client, bufnr)
+              vim.api.nvim_create_autocmd("BufWritePost", {
+                pattern = { "*.js", "*.ts" },
+                callback = function(ctx)
+                  client.notify("$/onDidChangeTsOrJsFile", { uri = ctx.file })
+                end,
+              })
+            end,
+          })
         end,
 
         ["graphql"] = function()
-          -- (keep your existing graphql setup)
+          lspconfig.graphql.setup({
+            capabilities = capabilities,
+            filetypes = { "graphql", "gql", "svelte", "typescriptreact", "javascriptreact" },
+          })
         end,
 
         ["emmet_ls"] = function()
-          -- (keep your existing emmet setup)
+          lspconfig.emmet_ls.setup({
+            capabilities = capabilities,
+            filetypes = { "html", "typescriptreact", "javascriptreact", "css", "sass", "scss", "less", "svelte" },
+          })
         end,
 
         ["lua_ls"] = function()
-          -- (keep your existing lua setup)
+          lspconfig.lua_ls.setup({
+            capabilities = capabilities,
+            settings = {
+              Lua = {
+                -- make the language server recognize "vim" global
+                diagnostics = {
+                  globals = { "vim" },
+                },
+                completion = {
+                  callSnippet = "Replace",
+                },
+              },
+            },
+          })
         end,
       },
     })
