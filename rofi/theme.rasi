@@ -54,7 +54,7 @@ contentbox {
 
 /* ── Imagebox ────────────────────────────── */
 imagebox {
-  background-image: url("~/.config/rofi/rem-rofi-1.jpeg");
+  background-image: url("~/.config/rofi/rofi-pic-miku.jpg");
   background-repeat: false;
   size: 375px 625px;
 }
@@ -100,4 +100,5 @@ listview {
   border-radius: 0px 0px 3px 0px;
   padding: 5px;
 }
+
 
